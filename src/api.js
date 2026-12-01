@@ -37,7 +37,7 @@ function haversineKm(lat1, lng1, lat2, lng2) {
   return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
-function normalize(raw, origin) {
+export function normalize(raw, origin) {
   if (!raw || typeof raw !== 'object' || !raw.stationuuid) return null;
   const url = String(raw.url_resolved || '');
   if (!url.startsWith('https://')) return null;
@@ -111,10 +111,12 @@ export async function stationsForSpot(lat, lng, cc) {
   };
 }
 
+export function languageSearchPath(language) {
+  return `/json/stations/search?language=${encodeURIComponent(language)}&countrycode=IN&${COMMON}&limit=60`;
+}
+
 export async function stationsByLanguage(language) {
-  const list = await fetchJSON(
-    `/json/stations/search?language=${encodeURIComponent(language)}&countrycode=IN&${COMMON}&limit=60`,
-  );
+  const list = await fetchJSON(languageSearchPath(language));
   return mergeStations([list]);
 }
 

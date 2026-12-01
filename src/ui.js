@@ -1,6 +1,6 @@
 import { animate } from 'animejs';
 import { stationsForSpot, stationsByLanguage, searchStations, stationByUuid } from '@/api';
-import { countryAt, countryName, randomCountry, allCountryNames } from '@/countries';
+import { countryAt, countryName, randomCountry, allCountryNames, loadDetailedCountries } from '@/countries';
 import { createPlayer } from '@/player';
 import { createPassport, createFavourites, escapeHtml, TOTAL_COUNTRIES } from '@/passport';
 import { createSheet } from '@/sheet';
@@ -25,6 +25,19 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 const desktopMQ = window.matchMedia('(min-width: 960px)');
 
 const $ = (id) => document.getElementById(id);
+const params = new URLSearchParams(location.search);
+
+function hasWebGL() {
+  try {
+    const canvas = document.createElement('canvas');
+    const gl = canvas.getContext('webgl2') || canvas.getContext('webgl');
+    if (!gl) return false;
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+    return true;
+  } catch {
+    return false;
+  }
+}
 const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : '');
 
 function artMarkup(station) {
@@ -62,7 +75,8 @@ export function initUI({ scroll }) {
   let requestToken = 0;
   let currentList = [];
   let tab = 'stations';
-  let heroVisible = true;
+  let mapMode = null;
+  let lastSpot = null;
   let surpriseBusy = false;
 
   const player = createPlayer();
@@ -74,6 +88,7 @@ export function initUI({ scroll }) {
   });
   $('tuned-count').textContent = String(passport.tuned());
 
+  let sheetView = { state: 'hidden', visible: 0 };
   const sheet = createSheet(el.card, {
     dragZones: [$('sheet-handle'), $('mini-row'), document.querySelector('.radio-card__head')],
     measureHalf: () => {
@@ -81,16 +96,22 @@ export function initUI({ scroll }) {
       return tabs.offsetTop + tabs.offsetHeight + 84;
     },
     onChange: (state, visible) => {
-      if (!globe) return;
-      if (desktopMQ.matches) {
-        globe.setOffset(state === 'hidden' ? 0 : -220, 0);
-        return;
-      }
-      const rect = el.globeWrap.getBoundingClientRect();
-      const overlap = Math.max(0, rect.bottom - (window.innerHeight - visible));
-      globe.setOffset(0, state === 'half' ? -Math.min(overlap * 0.6, rect.height * 0.3) : 0);
+      sheetView = { state, visible };
+      applyOffset();
     },
   });
+
+  function applyOffset() {
+    if (!globe) return;
+    const { state, visible } = sheetView;
+    if (desktopMQ.matches) {
+      globe.setOffset(state === 'hidden' ? 0 : -220, 0);
+      return;
+    }
+    const rect = el.globeWrap.getBoundingClientRect();
+    const overlap = Math.max(0, rect.bottom - (window.innerHeight - visible));
+    globe.setOffset(0, state === 'half' ? -Math.min(overlap * 0.6, rect.height * 0.3) : 0);
+  }
 
   /* ---------- Globe ---------- */
   function flyTo(lat, lng, pin = true) {
@@ -98,29 +119,66 @@ export function initUI({ scroll }) {
       pendingFly = { lat, lng, pin };
       return Promise.resolve();
     }
+    if (pin) lastSpot = { lat, lng, pin };
     if (pin) globe.dropPin(lat, lng);
     return globe.flyTo(lat, lng);
   }
 
-  function loadGlobe() {
-    const loading = $('globe-loading');
-    import('@/globe')
-      .then(({ createGlobe }) => {
-        globe = createGlobe($('globe'), { onTap: (lat, lng) => tuneSpot(lat, lng), reducedMotion });
-        loading.classList.add('is-done');
-        if (pendingFly) {
-          const { lat, lng, pin } = pendingFly;
-          pendingFly = null;
-          flyTo(lat, lng, pin);
-        }
-        if (currentList.length) globe.setStations(currentList);
-        if (!heroVisible) globe.pauseRendering(true);
+  const mapOptions = {
+    onTap: (lat, lng) => tuneSpot(lat, lng),
+    onContextLost: () => switchToFlat(),
+    reducedMotion,
+  };
+
+  function mountMap(instance) {
+    globe = instance;
+    $('globe-loading').classList.add('is-done');
+    applyOffset();
+    if (currentList.length) globe.setStations(currentList);
+    const spot = pendingFly || lastSpot;
+    pendingFly = null;
+    if (spot) flyTo(spot.lat, spot.lng, spot.pin);
+  }
+
+  function loadFlat() {
+    mapMode = 'flat';
+    $('flat-sticker').hidden = false;
+    return import('@/flatmap')
+      .then(({ createFlatMap }) => {
+        if (mapMode === 'flat') mountMap(createFlatMap($('globe'), mapOptions));
       })
       .catch(() => {
-        loading.querySelector('span').textContent =
-          "Your device couldn't draw the 3D globe. The language chips, search and Surprise me still work!";
+        $('globe-loading').querySelector('span').textContent = 'The map could not load. Language chips, search and Surprise me still work.';
       });
   }
+
+  function switchToFlat() {
+    if (mapMode === 'flat') return;
+    globe?.destroy();
+    globe = null;
+    $('globe').replaceChildren();
+    loadFlat();
+  }
+
+  function loadMap() {
+    if (params.get('flat') === '1' || !hasWebGL()) return loadFlat();
+    mapMode = 'globe';
+    return import('@/globe')
+      .then(({ createGlobe }) => {
+        if (mapMode !== 'globe') return;
+        mountMap(createGlobe($('globe'), mapOptions));
+      })
+      .catch(switchToFlat);
+  }
+
+  window.addEventListener('pagehide', () => {
+    globe?.destroy();
+    globe = null;
+    mapMode = null;
+  });
+  window.addEventListener('pageshow', (e) => {
+    if (e.persisted && !mapMode) loadMap();
+  });
 
   /* ---------- Card + list ---------- */
   function setHeader({ kicker, title, meta }) {
@@ -484,9 +542,7 @@ export function initUI({ scroll }) {
 
   /* ---------- Hero visibility ---------- */
   new IntersectionObserver(([entry]) => {
-    heroVisible = entry.isIntersecting;
-    globe?.pauseRendering(!heroVisible);
-    if (!heroVisible && (sheet.state === 'half' || sheet.state === 'full')) sheet.set('mini');
+    if (!entry.isIntersecting && (sheet.state === 'half' || sheet.state === 'full')) sheet.set('mini');
   }, { threshold: 0.05 }).observe(document.querySelector('.hero'));
 
   document.addEventListener('pointerdown', () => player.unlock(), { once: true, capture: true });
@@ -515,10 +571,19 @@ export function initUI({ scroll }) {
     };
   }
 
-  const sharedUuid = new URLSearchParams(location.search).get('station');
+  const sharedUuid = params.get('station');
   if (sharedUuid && UUID_RE.test(sharedUuid)) openShared(sharedUuid);
 
-  const startGlobe = () => loadGlobe();
-  if ('requestIdleCallback' in window) requestIdleCallback(startGlobe, { timeout: 600 });
-  else setTimeout(startGlobe, 200);
+  const afterPaint = (fn, timeout) => {
+    if ('requestIdleCallback' in window) requestIdleCallback(fn, { timeout });
+    else setTimeout(fn, 200);
+  };
+  afterPaint(loadMap, 600);
+  afterPaint(loadDetailedCountries, 2500);
+
+  if (params.get('selftest') === '1') {
+    const run = () => import('@/selftest').then(({ runSelfTest }) => runSelfTest());
+    if (document.readyState === 'complete') run();
+    else window.addEventListener('load', run, { once: true });
+  }
 }

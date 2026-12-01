@@ -387,6 +387,23 @@ img {
 
 .modal[hidden] { display: none; }
 
+.selftest {
+  position: fixed;
+  left: 16px;
+  bottom: 16px;
+  z-index: 200;
+  max-width: calc(100vw - 32px);
+  color: var(--ink);
+  font-family: 'Bungee', sans-serif;
+  font-weight: 400;
+  font-size: 13px;
+  line-height: 1.4;
+  rotate: -2deg;
+}
+
+.selftest--pass { background: var(--lagoon); }
+.selftest--fail { background: var(--flamingo); color: var(--cream); }
+
 .modal__backdrop {
   position: absolute;
   inset: 0;

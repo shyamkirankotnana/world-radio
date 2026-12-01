@@ -2,38 +2,8 @@ import Globe from 'globe.gl';
 import { CanvasTexture, MeshBasicMaterial, SRGBColorSpace } from 'three';
 import { geoEquirectangular, geoPath } from 'd3-geo';
 import gsap from 'gsap';
-import { animate } from 'animejs';
 import { world } from '@/countries';
-
-const INK = '#170B26';
-const OCEAN = '#00C9A7';
-
-const REGION_TONES = {
-  northAmerica: ['#FF3D81', '#FF6FA0', '#FF5592'],
-  southAmerica: ['#FF7A1A', '#FF9A4A', '#FF8A30'],
-  europe: ['#FFC93C', '#FFD866', '#FFBE1F'],
-  africa: ['#FF9A4A', '#FFB04D', '#FF7A1A'],
-  asia: ['#FFC93C', '#FFB347', '#FFD866'],
-  oceania: ['#FF6FA0', '#FF3D81', '#FF8AB3'],
-  india: ['#FF7A1A'],
-  polar: ['#FFF3DC'],
-};
-
-function regionOf(f) {
-  const [lng, lat] = f.properties.centroid;
-  if (f.properties.cc === 'IN') return 'india';
-  if (lat < -58 || f.properties.cc === 'GL') return 'polar';
-  if (lng < -30) return lat > 12 ? 'northAmerica' : 'southAmerica';
-  if (lng > 110 && lat < 0) return 'oceania';
-  if (lng < 60 && lat > 36) return 'europe';
-  if (lng < 52 && lat <= 36 && !(lng > 34 && lat > 12)) return 'africa';
-  return 'asia';
-}
-
-function toneFor(f, i) {
-  const tones = REGION_TONES[regionOf(f)];
-  return tones[(Number(f.id) || i) % tones.length];
-}
+import { INK, OCEAN, toneFor, pinElement, animatePinDrop } from '@/mapArt';
 
 function drawTexture(width) {
   const height = width / 2;
@@ -102,37 +72,33 @@ function drawTexture(width) {
   return texture;
 }
 
-function pinElement() {
-  const wrap = document.createElement('div');
-  wrap.className = 'globe-pin';
-  wrap.innerHTML = `
-    <span class="globe-pin__ring"></span>
-    <span class="globe-pin__body">
-      <svg viewBox="0 0 48 64" width="40" height="54" aria-hidden="true">
-        <path d="M24 61 C24 61 4 37 4 22 A20 20 0 0 1 44 22 C44 37 24 61 24 61 Z" fill="#FF3D81" stroke="#170B26" stroke-width="4" stroke-linejoin="round"/>
-        <circle cx="24" cy="22" r="8" fill="#FFC93C" stroke="#170B26" stroke-width="4"/>
-        <path d="M13 16 A12 12 0 0 1 19 10" stroke="#FFF3DC" stroke-width="3.5" fill="none" stroke-linecap="round"/>
-      </svg>
-    </span>`;
-  return wrap;
-}
-
 function shortestLng(from, to) {
   let d = ((to - from) % 360 + 540) % 360 - 180;
   return from + d;
 }
 
-export function createGlobe(container, { onTap, reducedMotion }) {
+export function createGlobe(container, { onTap, onContextLost, reducedMotion }) {
   const mobile = window.matchMedia('(max-width: 959px)').matches;
   const globe = new Globe(container, {
-    rendererConfig: { antialias: !mobile, alpha: true, powerPreference: 'high-performance' },
+    rendererConfig: { antialias: !mobile, alpha: true, powerPreference: 'default' },
   });
 
-  globe.renderer().setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  const renderer = globe.renderer();
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, mobile ? 1.5 : 2));
+
+  let destroyed = false;
+  const handleContextLost = (e) => {
+    e.preventDefault();
+    if (!destroyed) onContextLost?.();
+  };
+  renderer.domElement.addEventListener('webglcontextlost', handleContextLost);
+
+  const texture = drawTexture(2048);
+  const material = new MeshBasicMaterial({ map: texture });
 
   globe
     .backgroundColor('rgba(0,0,0,0)')
-    .globeMaterial(new MeshBasicMaterial({ map: drawTexture(mobile ? 2048 : 4096) }))
+    .globeMaterial(material)
     .showAtmosphere(true)
     .atmosphereColor('#FFC93C')
     .atmosphereAltitude(0.18)
@@ -173,7 +139,24 @@ export function createGlobe(container, { onTap, reducedMotion }) {
     globe.width(container.clientWidth).height(container.clientHeight);
   };
   resize();
-  new ResizeObserver(resize).observe(container);
+  const resizeObserver = new ResizeObserver(resize);
+  resizeObserver.observe(container);
+
+  let inView = true;
+  let paused = false;
+  const syncRendering = () => {
+    const shouldPause = !inView || document.hidden;
+    if (shouldPause === paused || destroyed) return;
+    paused = shouldPause;
+    if (paused) globe.pauseAnimation();
+    else globe.resumeAnimation();
+  };
+  const viewObserver = new IntersectionObserver(([entry]) => {
+    inView = entry.isIntersecting;
+    syncRendering();
+  });
+  viewObserver.observe(container);
+  document.addEventListener('visibilitychange', syncRendering);
 
   let povTween;
   function tweenPov(target, duration, ease) {
@@ -213,20 +196,7 @@ export function createGlobe(container, { onTap, reducedMotion }) {
     dropPin(lat, lng) {
       const el = pinElement();
       globe.htmlElementsData([{ lat, lng, el }]);
-      if (reducedMotion) return;
-      animate(el.querySelector('.globe-pin__body'), {
-        translateY: [-140, 0],
-        scaleY: [1.3, 1],
-        duration: 900,
-        ease: 'outBounce',
-      });
-      animate(el.querySelector('.globe-pin__ring'), {
-        scale: [0.2, 2.4],
-        opacity: [0.9, 0],
-        duration: 900,
-        delay: 450,
-        ease: 'outQuad',
-      });
+      animatePinDrop(el, reducedMotion);
     },
     setStations(list) {
       globe.pointsData(list.filter((s) => s.lat !== null && s.lng !== null));
@@ -234,9 +204,24 @@ export function createGlobe(container, { onTap, reducedMotion }) {
     setOffset(x, y) {
       globe.globeOffset([x, y]);
     },
-    pauseRendering(paused) {
-      if (paused) globe.pauseAnimation();
-      else globe.resumeAnimation();
+    destroy() {
+      if (destroyed) return;
+      destroyed = true;
+      povTween?.kill();
+      resizeObserver.disconnect();
+      viewObserver.disconnect();
+      document.removeEventListener('visibilitychange', syncRendering);
+      renderer.domElement.removeEventListener('webglcontextlost', handleContextLost);
+      try {
+        globe.pauseAnimation();
+        texture.dispose();
+        material.dispose();
+        globe._destructor?.();
+        renderer.dispose();
+      } catch {
+        // the context may already be gone; nothing left to free
+      }
+      container.replaceChildren();
     },
   };
 }
