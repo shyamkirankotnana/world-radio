@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>World Radio Globe: Tap Anywhere to Hear Live Radio (Free) | Shyam Kotnana</title>
+    <meta name="description" content="Spin a cartoon 3D globe, tap any spot and instantly hear live radio from that place. Free, no sign-up, with a special focus on Telugu, Hindi, Tamil and other Indian local-language stations." />
+    <link rel="canonical" href="https://shyamkotnana.com/tools/world-radio/" />
+    <meta name="theme-color" content="#2B0F4C" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='28' fill='%2300C9A7' stroke='%23170B26' stroke-width='6'/%3E%3Cpath d='M14 26c8-6 14 4 22-2s10 8 16 4' stroke='%23170B26' stroke-width='5' fill='%23FFC93C'/%3E%3C/svg%3E" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Shyam Kotnana Tools" />
+    <meta property="og:title" content="World Radio Globe: Tap Anywhere to Hear Live Radio" />
+    <meta property="og:description" content="Spin the globe, hear the world. Tap any spot on a cartoon 3D globe and tune in to live local radio, free." />
+    <meta property="og:url" content="https://shyamkotnana.com/tools/world-radio/" />
+    <meta property="og:image" content="https://shyamkotnana.com/tools/world-radio/og.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="World Radio Globe: Tap Anywhere to Hear Live Radio" />
+    <meta name="twitter:description" content="Spin the globe, hear the world. Free live radio from anywhere, with Indian local-language stations up front." />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet" />
+    <link rel="preconnect" href="https://de1.api.radio-browser.info" crossorigin />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "World Radio Globe",
+        "url": "https://shyamkotnana.com/tools/world-radio/",
+        "description": "Tap anywhere on a 3D globe and hear live radio from that place. Free, no sign-up, with Indian local-language stations.",
+        "applicationCategory": "MultimediaApplication",
+        "operatingSystem": "Any (web browser)",
+        "isAccessibleForFree": true,
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "INR" },
+        "author": { "@type": "Person", "name": "Shyamkiran Kotnana", "url": "https://shyamkotnana.com/" }
+      }
+    </script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+          { "@type": "Question", "name": "Why are some places on the globe silent?", "acceptedAnswer": { "@type": "Answer", "text": "Radio stations cluster around cities. If you tap an ocean, a desert or a remote mountain range, there may be nothing within 250 km, so we widen the search to 1,000 km and also show the most popular stations of the country you tapped. Some stations also only broadcast over plain HTTP, which a secure page cannot play." } },
+          { "@type": "Question", "name": "Is World Radio free?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. It is completely free, has no ads, needs no account and is open source under the MIT licence." } },
+          { "@type": "Question", "name": "Where does the station data come from?", "acceptedAnswer": { "@type": "Answer", "text": "All station data comes from Radio Browser (radio-browser.info), a free, community-run directory of more than 50,000 internet radio stations. We do not host any audio ourselves." } },
+          { "@type": "Question", "name": "Why do some stations not play?", "acceptedAnswer": { "@type": "Answer", "text": "Stations go offline, change their stream address, or block players outside their country. When a stream fails we show a short message and automatically skip to the next station." } },
+          { "@type": "Question", "name": "How can I add a radio station?", "acceptedAnswer": { "@type": "Answer", "text": "Anyone can add a station at radio-browser.info using the Add Station form. Include a secure https stream link and the latitude and longitude so it appears on the globe." } },
+          { "@type": "Question", "name": "What about my privacy?", "acceptedAnswer": { "@type": "Answer", "text": "There is no sign-up and no tracking. Your favourites and passport stamps are stored only in your own browser. The only outside requests go to Radio Browser and to the radio streams you choose to play." } }
+        ]
+      }
+    </script>
+    <script type="module" src="/src/main.js"></script>
+  </head>
+  <body>
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+      <defs>
+        <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l12.5-7.5z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+        <symbol id="i-pause" viewBox="0 0 24 24"><rect x="5" y="4" width="5" height="16" rx="1.5" fill="currentColor"/><rect x="14" y="4" width="5" height="16" rx="1.5" fill="currentColor"/></symbol>
+        <symbol id="i-next" viewBox="0 0 24 24"><path d="M4 5v14l10-7z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><rect x="16" y="5" width="4" height="14" rx="1.2" fill="currentColor"/></symbol>
+        <symbol id="i-prev" viewBox="0 0 24 24"><path d="M20 5v14L10 12z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><rect x="4" y="5" width="4" height="14" rx="1.2" fill="currentColor"/></symbol>
+        <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20.5S3 15 3 8.8A4.8 4.8 0 0 1 12 6.4a4.8 4.8 0 0 1 9 2.4c0 6.2-9 11.7-9 11.7z" fill="var(--heart-fill, none)" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/></symbol>
+        <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.8"/><path d="M15.5 15.5l5 5" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></symbol>
+        <symbol id="i-share" viewBox="0 0 24 24"><circle cx="18" cy="5.5" r="3" fill="currentColor"/><circle cx="6" cy="12" r="3" fill="currentColor"/><circle cx="18" cy="18.5" r="3" fill="currentColor"/><path d="M8.5 10.7l7-3.8M8.5 13.3l7 3.8" stroke="currentColor" stroke-width="2.4"/></symbol>
+        <symbol id="i-dice" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="4" fill="none" stroke="currentColor" stroke-width="2.6"/><circle cx="8.5" cy="8.5" r="1.7" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.7" fill="currentColor"/><circle cx="12" cy="12" r="1.7" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1.7" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1.7" fill="currentColor"/></symbol>
+        <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></symbol>
+        <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></symbol>
+        <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></symbol>
+        <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+        <symbol id="i-volume" viewBox="0 0 24 24"><path d="M4 9.5h4l5-4.5v14l-5-4.5H4z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+        <symbol id="i-passport" viewBox="0 0 24 24"><rect x="5" y="2.5" width="14" height="19" rx="2.5" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="12" cy="10.5" r="3.6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8.5 17h7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+        <symbol id="i-radio" viewBox="0 0 48 48"><rect x="4" y="14" width="40" height="28" rx="7" fill="#FF7A1A" stroke="#170B26" stroke-width="3.5"/><path d="M12 14L34 5" stroke="#170B26" stroke-width="3.5" stroke-linecap="round"/><circle cx="16" cy="28" r="7" fill="#2B0F4C" stroke="#170B26" stroke-width="3"/><rect x="27" y="21" width="12" height="6" rx="2" fill="#FFF3DC" stroke="#170B26" stroke-width="2.5"/><circle cx="33" cy="34" r="3" fill="#FFC93C" stroke="#170B26" stroke-width="2.5"/></symbol>
+        <pattern id="halftone" width="7" height="7" patternUnits="userSpaceOnUse"><circle cx="3.5" cy="3.5" r="1.7" fill="#FFC93C"/></pattern>
+      </defs>
+    </svg>
+
+    <div class="grain" aria-hidden="true"></div>
+
+    <header class="site-header">
+      <a class="logo-sticker" href="/tools/" aria-label="Shyam Kotnana Tools home">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="#00C9A7" stroke="#170B26" stroke-width="2.6"/><path d="M5 10c3-2 5 1.5 8-.5s4 3 6 1.5" fill="#FFC93C" stroke="#170B26" stroke-width="2"/></svg>
+        <span>SHYAM KOTNANA <b>·</b> TOOLS</span>
+      </a>
+      <nav class="header-actions" aria-label="Your collection">
+        <button class="key key--small" id="open-favs" type="button" aria-label="Your favourite stations">
+          <svg class="ico" aria-hidden="true"><use href="#i-heart" /></svg>
+          <span class="hide-sm">Favourites</span>
+        </button>
+        <button class="key key--small key--mango" id="open-passport" type="button" aria-label="Open your radio passport">
+          <svg class="ico" aria-hidden="true"><use href="#i-passport" /></svg>
+          <span class="passport-count"><b data-passport-count>0</b><span class="hide-sm">&nbsp;/ 195</span></span>
+        </button>
+      </nav>
+    </header>
+
+    <main>
+      <section class="hero" id="top" aria-label="Interactive radio globe">
+        <div class="sky" aria-hidden="true">
+          <div class="stars"></div>
+          <svg class="sun" data-speed="0.25" viewBox="0 0 200 200">
+            <defs>
+              <linearGradient id="sun-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFC93C"/><stop offset="1" stop-color="#FF3D81"/></linearGradient>
+              <clipPath id="sun-stripes"><rect x="0" y="0" width="200" height="104"/><rect x="0" y="112" width="200" height="12"/><rect x="0" y="132" width="200" height="10"/><rect x="0" y="150" width="200" height="8"/><rect x="0" y="166" width="200" height="6"/><rect x="0" y="180" width="200" height="4"/></clipPath>
+            </defs>
+            <circle cx="100" cy="100" r="92" fill="url(#sun-g)" clip-path="url(#sun-stripes)"/>
+          </svg>
+          <svg class="cloud cloud--a" data-speed="0.5" viewBox="0 0 160 60"><path d="M20 50h120a18 18 0 0 0-8-34 26 26 0 0 0-48-6 20 20 0 0 0-34 12A14 14 0 0 0 20 50z" fill="#FFF3DC" stroke="#170B26" stroke-width="4" stroke-linejoin="round"/></svg>
+          <svg class="cloud cloud--b" data-speed="0.7" viewBox="0 0 160 60"><path d="M20 50h120a18 18 0 0 0-8-34 26 26 0 0 0-48-6 20 20 0 0 0-34 12A14 14 0 0 0 20 50z" fill="#FFC93C" stroke="#170B26" stroke-width="4" stroke-linejoin="round"/></svg>
+          <svg class="palm palm--left" data-speed="0.12" viewBox="0 0 200 320"><path d="M104 320c-6-80-2-150 10-210" stroke="#170B26" stroke-width="14" fill="none" stroke-linecap="round"/><path d="M114 108c-30-30-70-34-104-14 34-4 62 6 80 26M114 108c10-40 44-62 82-58-30 10-52 30-62 58M114 108c-40 4-66 30-74 66 18-24 42-40 70-46M114 108c34-6 66 14 82 46-24-16-50-26-78-26M114 108c-6-34 10-70 36-90-12 30-14 60-12 88" fill="#170B26" stroke="#170B26" stroke-width="10" stroke-linejoin="round"/></svg>
+          <svg class="palm palm--right" data-speed="0.18" viewBox="0 0 200 320"><path d="M104 320c-6-80-2-150 10-210" stroke="#170B26" stroke-width="14" fill="none" stroke-linecap="round"/><path d="M114 108c-30-30-70-34-104-14 34-4 62 6 80 26M114 108c10-40 44-62 82-58-30 10-52 30-62 58M114 108c-40 4-66 30-74 66 18-24 42-40 70-46M114 108c34-6 66 14 82 46-24-16-50-26-78-26M114 108c-6-34 10-70 36-90-12 30-14 60-12 88" fill="#170B26" stroke="#170B26" stroke-width="10" stroke-linejoin="round"/></svg>
+        </div>
+
+        <div class="hero__stage">
+          <div class="hero__title">
+            <h1><span>World</span> <span>Radio</span></h1>
+            <p class="hero__sub">Spin the globe, hear the world.</p>
+          </div>
+
+          <div class="globe-wrap">
+            <div id="globe" class="globe" role="application" aria-label="3D globe. Tap a spot to hear radio from there."></div>
+            <div class="globe-loading" id="globe-loading" aria-hidden="true">
+              <svg viewBox="0 0 120 120" width="120" height="120"><circle cx="60" cy="60" r="52" fill="#00C9A7" stroke="#170B26" stroke-width="6"/><path d="M20 50c14-10 26 6 40-2s20 10 40 4M24 80c16 6 26-8 42 0s18-6 30-2" fill="none" stroke="#FFC93C" stroke-width="10" stroke-linecap="round"/></svg>
+              <span>Inflating the globe...</span>
+            </div>
+            <p class="hint sticker" id="hint">
+              <span class="hint__dot" aria-hidden="true"></span>
+              Tap anywhere to tune in
+            </p>
+            <div class="zoom-keys">
+              <button class="key key--icon" id="zoom-in" type="button" aria-label="Zoom in"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg></button>
+              <button class="key key--icon" id="zoom-out" type="button" aria-label="Zoom out"><svg class="ico" aria-hidden="true"><use href="#i-minus"/></svg></button>
+            </div>
+            <div class="tuning-badge sticker" id="tuning" hidden>
+              <span class="tuning-badge__wave" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span id="tuning-text">Tuning in...</span>
+            </div>
+          </div>
+
+          <div class="dock">
+            <form class="search" id="search-form" role="search">
+              <label class="sr-only" for="search-input">Search stations by name, country or language</label>
+              <svg class="ico search__ico" aria-hidden="true"><use href="#i-search"/></svg>
+              <input id="search-input" type="search" placeholder="Search: Radio City, Kenya, Telugu..." autocomplete="off" enterkeyhint="search" maxlength="60" />
+              <button class="key key--small key--lagoon" type="submit">Find</button>
+            </form>
+            <div class="chips-block">
+              <p class="chips-label">Indian languages</p>
+              <div class="chips" id="language-chips" role="list">
+                <button class="chip" type="button" data-lang="telugu">Telugu</button>
+                <button class="chip" type="button" data-lang="hindi">Hindi</button>
+                <button class="chip" type="button" data-lang="tamil">Tamil</button>
+                <button class="chip" type="button" data-lang="kannada">Kannada</button>
+                <button class="chip" type="button" data-lang="malayalam">Malayalam</button>
+                <button class="chip" type="button" data-lang="marathi">Marathi</button>
+                <button class="chip" type="button" data-lang="bengali">Bengali</button>
+                <button class="chip" type="button" data-lang="gujarati">Gujarati</button>
+                <button class="chip" type="button" data-lang="punjabi">Punjabi</button>
+                <button class="chip" type="button" data-lang="odia">Odia</button>
+                <button class="chip" type="button" data-lang="urdu">Urdu</button>
+              </div>
+            </div>
+            <button class="key key--flamingo surprise" id="surprise-hero" type="button">
+              <svg class="ico" aria-hidden="true"><use href="#i-dice"/></svg>
+              Surprise me
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <aside class="card radio-card" id="radio-card" data-state="hidden" aria-label="Radio player and stations">
+        <div class="sheet-handle" id="sheet-handle" aria-hidden="true"><span></span></div>
+
+        <div class="mini-row" id="mini-row">
+          <span class="mini-row__art" id="mini-art"></span>
+          <button class="mini-row__text" id="mini-expand" type="button">
+            <span class="mini-row__kicker">On air</span>
+            <span class="mini-row__name" id="mini-name">Nothing yet</span>
+          </button>
+          <button class="key key--icon key--mango" id="mini-play" type="button" aria-label="Play or pause"><svg class="ico" aria-hidden="true"><use href="#i-play"/></svg></button>
+        </div>
+
+        <div class="radio-card__body">
+          <header class="radio-card__head">
+            <div>
+              <p class="radio-card__kicker" id="card-kicker">Now exploring</p>
+              <h2 class="radio-card__title" id="card-title">Somewhere lovely</h2>
+              <p class="radio-card__meta" id="card-meta"></p>
+            </div>
+            <button class="key key--icon" id="card-min" type="button" aria-label="Minimise player"><svg class="ico" aria-hidden="true"><use href="#i-chevron"/></svg></button>
+          </header>
+
+          <div class="radio" id="radio">
+            <svg class="radio__art" viewBox="0 0 400 186" aria-hidden="true">
+              <line x1="300" y1="40" x2="352" y2="6" stroke="#170B26" stroke-width="6" stroke-linecap="round"/>
+              <circle cx="354" cy="6" r="6" fill="#FFC93C" stroke="#170B26" stroke-width="4"/>
+              <path d="M120 40V24q0-12 12-12h136q12 0 12 12v16" fill="none" stroke="#170B26" stroke-width="8" stroke-linecap="round"/>
+              <rect x="14" y="44" width="380" height="136" rx="26" fill="#170B26"/>
+              <rect x="6" y="38" width="380" height="136" rx="26" fill="#FF3D81" stroke="#170B26" stroke-width="5"/>
+              <rect x="8" y="58" width="376" height="8" fill="#FFC93C"/>
+              <rect x="8" y="70" width="376" height="5" fill="#FF7A1A"/>
+              <circle cx="78" cy="118" r="46" fill="#2B0F4C" stroke="#170B26" stroke-width="5"/>
+              <circle cx="78" cy="118" r="40" fill="url(#halftone)" opacity="0.55"/>
+              <g class="eq" id="eq">
+                <rect x="52" y="96" width="8" height="40" rx="3"/>
+                <rect x="64" y="96" width="8" height="40" rx="3"/>
+                <rect x="76" y="96" width="8" height="40" rx="3"/>
+                <rect x="88" y="96" width="8" height="40" rx="3"/>
+                <rect x="100" y="96" width="8" height="40" rx="3"/>
+              </g>
+              <rect x="140" y="84" width="236" height="40" rx="10" fill="#170B26"/>
+              <rect x="140" y="132" width="168" height="32" rx="8" fill="#FFF3DC" stroke="#170B26" stroke-width="4"/>
+              <g stroke="#170B26" stroke-width="2.5">
+                <line x1="152" y1="140" x2="152" y2="150"/><line x1="166" y1="140" x2="166" y2="146"/><line x1="180" y1="140" x2="180" y2="150"/><line x1="194" y1="140" x2="194" y2="146"/><line x1="208" y1="140" x2="208" y2="150"/><line x1="222" y1="140" x2="222" y2="146"/><line x1="236" y1="140" x2="236" y2="150"/><line x1="250" y1="140" x2="250" y2="146"/><line x1="264" y1="140" x2="264" y2="150"/><line x1="278" y1="140" x2="278" y2="146"/><line x1="292" y1="140" x2="292" y2="150"/>
+              </g>
+              <line id="radio-needle" x1="160" y1="134" x2="160" y2="162" stroke="#FF3D81" stroke-width="5" stroke-linecap="round"/>
+              <g id="radio-knob">
+                <circle cx="346" cy="148" r="22" fill="#FFC93C" stroke="#170B26" stroke-width="5"/>
+                <line x1="346" y1="148" x2="346" y2="130" stroke="#170B26" stroke-width="5" stroke-linecap="round"/>
+              </g>
+            </svg>
+            <div class="radio__display" aria-live="polite">
+              <div class="marquee" id="marquee"><span id="marquee-text">Tap the globe to tune in</span></div>
+            </div>
+          </div>
+
+          <div class="controls">
+            <button class="key key--icon" id="btn-prev" type="button" aria-label="Previous station"><svg class="ico" aria-hidden="true"><use href="#i-prev"/></svg></button>
+            <button class="key key--play key--mango" id="btn-play" type="button" aria-label="Play"><svg class="ico" aria-hidden="true"><use href="#i-play"/></svg></button>
+            <button class="key key--icon" id="btn-next" type="button" aria-label="Next station"><svg class="ico" aria-hidden="true"><use href="#i-next"/></svg></button>
+            <span class="controls__gap"></span>
+            <button class="key key--icon key--flamingo" id="btn-surprise" type="button" aria-label="Surprise me: random country"><svg class="ico" aria-hidden="true"><use href="#i-dice"/></svg></button>
+            <button class="key key--icon heart-key" id="btn-fav" type="button" aria-label="Add to favourites" aria-pressed="false"><svg class="ico" aria-hidden="true"><use href="#i-heart"/></svg></button>
+            <button class="key key--icon key--lagoon" id="btn-share" type="button" aria-label="Share this station"><svg class="ico" aria-hidden="true"><use href="#i-share"/></svg></button>
+          </div>
+
+          <label class="volume">
+            <svg class="ico" aria-hidden="true"><use href="#i-volume"/></svg>
+            <span class="sr-only">Volume</span>
+            <input type="range" id="volume" min="0" max="1" step="0.01" value="0.85" />
+          </label>
+
+          <div class="tabs" role="tablist">
+            <button class="tab is-active" type="button" role="tab" data-tab="stations" aria-selected="true">Stations <span class="tab__count" id="count-stations">0</span></button>
+            <button class="tab" type="button" role="tab" data-tab="favs" aria-selected="false">Favourites <span class="tab__count" id="count-favs">0</span></button>
+          </div>
+          <ul class="station-list" id="station-list" data-lenis-prevent></ul>
+        </div>
+      </aside>
+
+      <section class="story" id="how" aria-labelledby="how-title">
+        <div class="story__pin">
+          <div class="story__intro">
+            <p class="kicker sticker sticker--tilt">The plot</p>
+            <h2 class="display" id="how-title">How it works</h2>
+            <p class="lede">Three panels. Zero sign-ups. One very spinny planet.</p>
+          </div>
+          <div class="story__panels">
+            <article class="panel panel--1">
+              <span class="panel__num">1</span>
+              <svg class="panel__art" viewBox="0 0 200 140" aria-hidden="true"><circle cx="100" cy="76" r="54" fill="#00C9A7" stroke="#170B26" stroke-width="6"/><path d="M58 60c16-10 24 8 42 0s22 10 40 2M60 98c18 6 28-10 44-2s20-4 30 0" fill="none" stroke="#FFC93C" stroke-width="12" stroke-linecap="round"/><path d="M136 22l10 30 14-6z" fill="#FFF3DC" stroke="#170B26" stroke-width="5" stroke-linejoin="round"/><path d="M146 52l18 26" stroke="#170B26" stroke-width="6" stroke-linecap="round"/></svg>
+              <h3>Tap the globe</h3>
+              <p>Drag to spin it, then tap any spot: your hometown, your cousin's city in Dubai, or that island you have only seen in films. A pin bounces down and the globe zooms right in.</p>
+            </article>
+            <article class="panel panel--2">
+              <span class="panel__num">2</span>
+              <svg class="panel__art" viewBox="0 0 200 140" aria-hidden="true"><rect x="30" y="40" width="140" height="80" rx="16" fill="#FF7A1A" stroke="#170B26" stroke-width="6"/><circle cx="72" cy="80" r="24" fill="#2B0F4C" stroke="#170B26" stroke-width="5"/><rect x="108" y="58" width="48" height="20" rx="5" fill="#FFF3DC" stroke="#170B26" stroke-width="4"/><path d="M60 40L120 12" stroke="#170B26" stroke-width="6" stroke-linecap="round"/><path d="M112 96h40" stroke="#170B26" stroke-width="6" stroke-linecap="round"/><path d="M176 30c10 10 10 26 0 36M186 20c16 16 16 40 0 56" fill="none" stroke="#FFF3DC" stroke-width="5" stroke-linecap="round"/></svg>
+              <h3>We find stations near that spot</h3>
+              <p>We ask the open Radio Browser directory for live stations within 250 km, widen to 1,000 km if it is quiet, add the country's favourites, and start the most popular one for you.</p>
+            </article>
+            <article class="panel panel--3">
+              <span class="panel__num">3</span>
+              <svg class="panel__art" viewBox="0 0 200 140" aria-hidden="true"><rect x="50" y="14" width="100" height="120" rx="12" fill="#2B0F4C" stroke="#170B26" stroke-width="6"/><circle cx="100" cy="64" r="30" fill="none" stroke="#FFC93C" stroke-width="6" stroke-dasharray="8 6"/><text x="100" y="72" text-anchor="middle" font-family="Bungee" font-size="22" fill="#FFC93C">IN</text><path d="M72 112h56" stroke="#FFC93C" stroke-width="6" stroke-linecap="round"/></svg>
+              <h3>Collect passport stamps</h3>
+              <p>Stay on a country for 20 seconds and a stamp gets slammed into your Radio Passport. There are 195 countries out there. How many can you collect this week?</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="india paper" id="india" aria-labelledby="india-title">
+        <div class="wrap">
+          <p class="kicker sticker sticker--mango reveal">Made in India, for everyone</p>
+          <h2 class="display reveal" id="india-title">Desi radio, front and centre</h2>
+          <div class="india__grid">
+            <article class="card note reveal">
+              <h3>Your language, one tap away</h3>
+              <p>Most world radio apps bury Indian stations under a single "India" button. Here, the language chips under the globe go straight to Telugu, Hindi, Tamil, Kannada, Malayalam, Marathi, Bengali, Gujarati, Punjabi, Odia and Urdu stations, ordered by how many people are listening. Tap Telugu and the globe flies to Andhra Pradesh and Telangana; tap Bengali and it heads for Kolkata.</p>
+            </article>
+            <article class="card note note--tilt reveal">
+              <h3>AIR and Vividh Bharati</h3>
+              <p>All India Radio streams many of its regional services and the much-loved Vividh Bharati online, so you can hear old Hindi film songs, Carnatic and Hindustani concerts, local news bulletins and farm programmes exactly as they go out on air. Search for "Vividh Bharati" or "AIR" plus a city name, such as "AIR Vijayawada", to find them.</p>
+            </article>
+            <article class="card note reveal">
+              <h3>Community and city stations</h3>
+              <p>Beyond the big FM brands you will find campus radio, devotional channels, community stations run by villages and NGOs, and online-only stations started by music lovers. They are small, warm and wonderfully local, and they are exactly what this globe is built to surface. If a favourite of yours is missing, you can add it to Radio Browser in a couple of minutes.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="tips" id="tips" aria-labelledby="tips-title">
+        <div class="wrap">
+          <p class="kicker sticker sticker--flamingo reveal">Pro moves</p>
+          <h2 class="display reveal" id="tips-title">Tips for better tuning</h2>
+          <ol class="tips__grid">
+            <li class="card tip reveal"><b>Zoom before you tap.</b> At full zoom a single tap covers a whole region. Zoom in with the plus key to aim at one city and you will get much more local results.</li>
+            <li class="card tip reveal"><b>Use the dice.</b> "Surprise me" spins the globe like a slot machine and lands on a random country. It is the fastest way to fill your passport.</li>
+            <li class="card tip reveal"><b>Heart the keepers.</b> Tap the heart on any station to save it. Favourites live on this device, so they are there next time without any account.</li>
+            <li class="card tip reveal"><b>Share a station.</b> The share key copies a link that opens this page with the same station ready to play. Perfect for sending your hometown station to family abroad.</li>
+            <li class="card tip reveal"><b>Night shift.</b> It may be 2 a.m. where you tapped. Late-night radio is often the most interesting: talk shows, slow songs and DJs with nothing to prove.</li>
+            <li class="card tip reveal"><b>Save data.</b> On mobile data, a radio stream uses roughly 30 to 60 MB an hour. Lower-bitrate stations sound a little thinner but go much easier on your pack.</li>
+          </ol>
+        </div>
+      </section>
+
+      <section class="faq paper" id="faq" aria-labelledby="faq-title">
+        <div class="wrap wrap--narrow">
+          <p class="kicker sticker sticker--lagoon reveal">You asked</p>
+          <h2 class="display reveal" id="faq-title">FAQ</h2>
+          <div class="faq__list">
+            <details class="card qa reveal">
+              <summary>Why are some places on the globe silent?</summary>
+              <p>Radio stations cluster around cities. If you tap an ocean, a desert or a remote mountain range, there may be nothing within 250 km, so we widen the search to 1,000 km and also show the most popular stations of the country you tapped. Some stations also only broadcast over plain HTTP, which a secure page like this one cannot play, so we hide them.</p>
+            </details>
+            <details class="card qa reveal">
+              <summary>Is World Radio free?</summary>
+              <p>Yes, completely. No ads, no account, no premium tier. The code is open source under the MIT licence, so anyone can read it, learn from it or remix it.</p>
+            </details>
+            <details class="card qa reveal">
+              <summary>Where does the station data come from?</summary>
+              <p>All station data comes from Radio Browser, a free, community-run directory of more than 50,000 internet radio stations maintained by volunteers. We do not host or record any audio; your browser connects straight to each station's own stream.</p>
+            </details>
+            <details class="card qa reveal">
+              <summary>Why do some stations not play?</summary>
+              <p>Stations go offline, change their stream address, or block listeners outside their country. When a stream fails we show a quick message and skip to the next station automatically, so you are never stuck with silence for long.</p>
+            </details>
+            <details class="card qa reveal">
+              <summary>How can I add a radio station?</summary>
+              <p>Anyone can add a station on radio-browser.info using the "Add station" form. Include a secure https stream link, the language, and the latitude and longitude, and it will show up on this globe once the directory updates.</p>
+            </details>
+            <details class="card qa reveal">
+              <summary>What about my privacy?</summary>
+              <p>There is no sign-up and no tracking. Your favourites and passport stamps are stored only in your own browser. The only outside requests go to Radio Browser, to the radio streams you choose to play, and to Google Fonts for the lettering.</p>
+            </details>
+          </div>
+        </div>
+      </section>
+
+      <section class="credits" aria-label="Credits and privacy">
+        <div class="wrap credits__inner">
+          <p class="sticker sticker--cream reveal"><b>Privacy:</b> no sign-up, no tracking. Favourites stay on your device.</p>
+          <p class="sticker sticker--mango reveal">Station data from the community-run Radio Browser (radio-browser.info)</p>
+          <a class="key key--flamingo reveal" href="#top">Back to the globe</a>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <p>© 2026 Shyamkiran Kotnana · Free and open source (MIT)</p>
+      <nav aria-label="Footer"><a href="/">Home</a><a href="/tools/">All tools</a></nav>
+    </footer>
+
+    <div class="modal" id="passport-modal" role="dialog" aria-modal="true" aria-labelledby="passport-title" hidden>
+      <div class="modal__backdrop" data-close></div>
+      <div class="card modal__panel passport" data-lenis-prevent>
+        <button class="key key--icon modal__close" type="button" data-close aria-label="Close passport"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button>
+        <p class="kicker sticker sticker--mango">Republic of Radio</p>
+        <h2 class="passport__title" id="passport-title">Radio Passport</h2>
+        <p class="passport__score"><b class="big-num" data-passport-count>0</b> / 195 countries</p>
+        <p class="passport__sub">Stations tuned so far: <b id="tuned-count">0</b>. Listen to a country for 20 seconds to earn its stamp.</p>
+        <div class="passport__grid" id="passport-grid"></div>
+      </div>
+    </div>
+
+    <div class="stamp-slam" id="stamp-slam" aria-live="polite"></div>
+
+    <div class="share-play" id="share-play" hidden>
+      <div class="card share-play__card">
+        <p class="kicker sticker sticker--mango">Someone sent you a station</p>
+        <h2 id="share-play-name">Loading...</h2>
+        <p id="share-play-place"></p>
+        <button class="key key--play-big key--flamingo" id="share-play-btn" type="button">
+          <svg class="ico" aria-hidden="true"><use href="#i-play"/></svg>
+          Tap to play
+        </button>
+        <button class="link-btn" type="button" id="share-play-skip">Just explore the globe</button>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </body>
+</html>
